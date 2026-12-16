@@ -1,0 +1,7 @@
+data/
+gtsrb/
+results/*.mat
+results/*.png
+results/*.txt
+results/*.csv
+.DS_Store
