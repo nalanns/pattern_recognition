@@ -5,15 +5,15 @@ function sel = selectFeatures(F, y, split, order)
     yva = y(split.val);
     d = size(F, 2);
 
-    sel.refAcc = nn1Accuracy(Xtr, ytr, Xva, yva);
-    sel.allowedDrop = sqrt(sel.refAcc * (1 - sel.refAcc) / numel(yva));
-    goal = sel.refAcc - sel.allowedDrop;
-
     sel.topCurve = zeros(1, d);
     for k = 1:d
         cols = order(1:k);
         sel.topCurve(k) = nn1Accuracy(Xtr(:, cols), ytr, Xva(:, cols), yva);
     end
+    sel.refAcc = sel.topCurve(d);
+    [sel.bestAcc, sel.bestK] = max(sel.topCurve);
+    sel.allowedDrop = sqrt(sel.bestAcc * (1 - sel.bestAcc) / numel(yva));
+    goal = sel.bestAcc - sel.allowedDrop;
     sel.kTop = find(sel.topCurve >= goal, 1);
     sel.topSet = order(1:sel.kTop);
 

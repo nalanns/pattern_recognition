@@ -27,8 +27,8 @@ function finalReport(A, rec, opts, testResults)
     fprintf(fid, '  Each image is standardized (zero mean, unit variance) before feature extraction and CNN training\n');
     fprintf(fid, '  Task 8 grid: %dx%d\n', A.G, A.G);
     fprintf(fid, '  Task 5 features: %d of %d, %s: %s\n', numel(A.selected), A.G ^ 2, g.sel.chosenMethod, mat2str(A.selected));
-    fprintf(fid, '  1NN validation accuracy: all features %.4f, selected %.4f (allowed drop %.4f)\n\n', ...
-            g.sel.refAcc, g.sel.chosenAcc, g.sel.allowedDrop);
+    fprintf(fid, '  1NN validation accuracy: all features %.4f, best top-k %.4f (k=%d), selected %.4f (allowed drop %.4f from best)\n\n', ...
+            g.sel.refAcc, g.sel.bestAcc, g.sel.bestK, g.sel.chosenAcc, g.sel.allowedDrop);
     fprintf(fid, 'DATA SIZE PER IMAGE\n');
     fprintf(fid, '  Original grayscale: %.0f bits\n', origBits);
     fprintf(fid, '  Resized and quantized image: %.0f bits (%.1fx smaller)\n', imgBits, origBits / imgBits);
@@ -43,8 +43,8 @@ function finalReport(A, rec, opts, testResults)
         fprintf(fid, '  %-12s acc %.4f  train %.2f s  predict %.2f s  params %s\n', rec(i).name, ...
                 rec(i).testAcc, rec(i).trainTime, rec(i).predictTime, paramString(rec(i).params));
         if isfield(rec(i).extra, 'bruteTime')
-            fprintf(fid, '               brute-force KNN %.2f s, accelerated computes %.1f%% of distances, agreement %.4f\n', ...
-                    rec(i).extra.bruteTime, 100 * rec(i).extra.distFraction, rec(i).extra.agreement);
+            fprintf(fid, '               brute-force KNN %.2f s, accelerated %.1fx faster, agreement %.4f\n', ...
+                    rec(i).extra.bruteTime, rec(i).extra.speedup, rec(i).extra.agreement);
         end
     end
     if nargin >= 4 && ~isempty(testResults)

@@ -1,52 +1,24 @@
-function [yhat, nDist] = knnPredict(model, Xq)
+function yhat = knnPredict(model, Xq)
     Xs = model.X;
     ys = model.y;
-    key = model.key;
-    dim = model.dim;
-    K = model.K;
+    K = min(model.K, size(Xs, 1));
     n = size(Xs, 1);
     q = size(Xq, 1);
     yhat = zeros(q, 1);
-    nDist = 0;
-    for i = 1:q
-        x = Xq(i, :);
-        pos = sum(key < x(dim));
-        lo = pos + 1;
-        hi = pos;
-        d = zeros(0, 1);
-        w = max(K, 16);
-        while true
-            newLo = max(1, pos - w + 1);
-            newHi = min(n, pos + w);
-            dl = sqDist(Xs, newLo, lo - 1, x);
-            dr = sqDist(Xs, hi + 1, newHi, x);
-            d = [dl; d; dr];
-            nDist = nDist + numel(dl) + numel(dr);
-            lo = newLo;
-            hi = newHi;
-            [ds, ord] = sort(d);
-            kk = min(K, numel(d));
-            dk = sqrt(ds(kk));
-            gapL = inf;
-            if lo > 1
-                gapL = x(dim) - key(lo - 1);
-            end
-            gapR = inf;
-            if hi < n
-                gapR = key(hi + 1) - x(dim);
-            end
-            if (kk == K && gapL > dk && gapR > dk) || (lo == 1 && hi == n)
-                break;
-            end
-            w = 2 * w;
+    sq = sum(Xs .^ 2, 2)';
+    chunk = max(1, floor(2e7 / n));
+    for s = 1:chunk:q
+        idx = s:min(s + chunk - 1, q);
+        m = numel(idx);
+        D = sum(Xq(idx, :) .^ 2, 2) + sq - 2 * Xq(idx, :) * Xs';
+        nb = zeros(m, K);
+        for k = 1:K
+            [~, j] = min(D, [], 2);
+            nb(:, k) = j;
+            D(sub2ind([m n], (1:m)', j)) = inf;
         end
-        yhat(i) = knnVote(ys(lo - 1 + ord(1:kk)));
-    end
-end
-
-function d = sqDist(Xs, a, b, x)
-    d = zeros(max(b - a + 1, 0), 1);
-    for j = 1:size(Xs, 2)
-        d = d + (Xs(a:b, j) - x(j)) .^ 2;
+        for i = 1:m
+            yhat(idx(i)) = knnVote(ys(nb(i, :)));
+        end
     end
 end

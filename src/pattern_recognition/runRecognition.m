@@ -6,8 +6,8 @@ function rec = runRecognition(A, opts)
         r = runMethod(A, name, opts);
         fprintf('  test accuracy %.4f, train %.2f s, predict %.2f s\n', r.testAcc, r.trainTime, r.predictTime);
         if strcmp(name, 'KNN')
-            fprintf('  K = %d; brute force %.2f s, accelerated computes %.1f%% of distances, agreement %.4f\n', ...
-                    r.params.K, r.extra.bruteTime, 100 * r.extra.distFraction, r.extra.agreement);
+            fprintf('  K = %d; brute force %.2f s, accelerated %.1fx faster, agreement %.4f\n', ...
+                    r.params.K, r.extra.bruteTime, r.extra.speedup, r.extra.agreement);
         end
         if isempty(rec)
             rec = r;

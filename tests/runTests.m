@@ -49,6 +49,16 @@ function results = runTests()
     results(end+1) = check('Accelerated KNN equals brute force with tied distances', ...
                            isequal(knnPredict(model, Xte), knnPredictBrute(model, Xte)));
 
+    F = [0.10 0.20 0.90; 0.12 0.80 0.10; 0.90 0.10 0.15; 0.88 0.82 0.85];
+    Ftr = repmat(F, 30, 1) + 0.01 * randn(120, 3);
+    Fva = repmat(F, 10, 1) + 0.01 * randn(40, 3);
+    Ff = [Ftr, randn(120, 6); Fva, randn(40, 6)];
+    yf = [repmat((1:4)', 30, 1); repmat((1:4)', 10, 1)];
+    spf = struct('train', (1:120)', 'val', (121:160)');
+    sel = selectFeatures(Ff, yf, spf, 1:9);
+    results(end+1) = check('Feature selection targets the best subset, not all features', ...
+                           sel.bestAcc > sel.refAcc && numel(sel.chosen) <= 3);
+
     [Xb, yb] = blobs(3, 200, 6);
     [Xv, yv] = blobs(3, 100, 6);
     m = mahalanobisTrain(Xb, yb, struct('reg', 1e-3));

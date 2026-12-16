@@ -15,6 +15,13 @@ function A = runAnalysis(dataFolder, opts)
             save(cacheFile, 'dataFolder', 'images', 'y', 'classNames', 'groups');
         end
     end
+    v = str2double(classNames);
+    if all(~isnan(v))
+        [~, ord] = sort(v);
+        classNames = classNames(ord);
+        newIdx(ord) = 1:numel(ord);
+        y = reshape(newIdx(y), [], 1);
+    end
     fprintf('%d images, %d classes, %d tracks\n', numel(images), numel(classNames), numel(unique(groups)));
 
     A.dataFolder = dataFolder;

@@ -40,7 +40,7 @@ figs{end+1} = {figure, 'task6_comparison'};
 plotRecognition(subplot(1, 2, 1), subplot(1, 2, 2), rec);
 for i = 1:numel(rec)
     figs{end+1} = {figure, sprintf('task6_confusion_%s', rec(i).name)};
-    plotConfusion(axes('Parent', figs{end}{1}), rec(i).confusion, rec(i).name);
+    plotConfusion(axes('Parent', figs{end}{1}), rec(i).confusion, rec(i).name, A.classNames);
 end
 k = find(strcmp({rec.name}, 'CNN'));
 if ~isempty(k)

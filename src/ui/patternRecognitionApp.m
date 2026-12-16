@@ -286,7 +286,7 @@ function showPlot(fig)
             plotSeparability(axes('Parent', S.h.plotPanel), A.grids, A.sepLevels);
         case 'Task 6: confusion matrix (last run)'
             if ~isempty(S.lastRun)
-                plotConfusion(axes('Parent', S.h.plotPanel), S.lastRun.confusion, S.lastRun.name);
+                plotConfusion(axes('Parent', S.h.plotPanel), S.lastRun.confusion, S.lastRun.name, A.classNames);
             end
         case 'Task 6: method comparison'
             if ~isempty(S.results)

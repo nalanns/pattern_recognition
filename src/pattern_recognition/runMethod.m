@@ -33,7 +33,7 @@ function r = runMethod(A, name, opts, params)
     r.trainTime = toc;
     tic;
     if strcmp(name, 'KNN')
-        [yhat, nDist] = knnPredict(model, Xte);
+        yhat = knnPredict(model, Xte);
     else
         yhat = m.predict(model, Xte);
     end
@@ -52,6 +52,6 @@ function r = runMethod(A, name, opts, params)
         yb = knnPredictBrute(model, Xte);
         r.extra.bruteTime = toc;
         r.extra.agreement = mean(yb == yhat);
-        r.extra.distFraction = nDist / (numel(yte) * numel(ytr));
+        r.extra.speedup = r.extra.bruteTime / max(r.predictTime, eps);
     end
 end
