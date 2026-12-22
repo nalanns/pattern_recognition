@@ -1,5 +1,5 @@
 function yhat = svmPredict(model, X)
-    Xs = (X - model.mean) ./ model.std;
+    Xs = (single(X) - model.mean) ./ model.std;
     [~, k] = max(Xs * model.W + model.b, [], 2);
     yhat = model.classes(k);
 end

@@ -1,4 +1,6 @@
 function [Z, caches] = cnnForward(net, X)
+% Runs the images X (R x R x 1 x N) through the network. Z(c, n) is the score of
+% class c for image n; caches keep what cnnBackward needs.
     nL = numel(net.layers);
     caches = cell(nL, 1);
     for l = 1:nL
@@ -23,23 +25,25 @@ function [Z, caches] = cnnForward(net, X)
 end
 
 function [out, cache] = convForward(X, L)
+% Every k x k x C window becomes one row of "rows"; the convolution is then one
+% matrix product with the filters.
     H = size(X, 1); W = size(X, 2); C = size(X, 3); N = size(X, 4);
     k = L.k;
     Ho = H - k + 1;
     Wo = W - k + 1;
-    cols = zeros(k * k * C, Ho * Wo * N);
+    rows = zeros(Ho * Wo * N, k * k * C, class(X));
     r = 0;
     for c = 1:C
         for j = 1:k
             for i = 1:k
                 r = r + 1;
-                cols(r, :) = reshape(X(i:i+Ho-1, j:j+Wo-1, c, :), 1, []);
+                rows(:, r) = reshape(X(i:i+Ho-1, j:j+Wo-1, c, :), [], 1);
             end
         end
     end
-    out = L.W * cols + L.b;
-    out = permute(reshape(out', Ho, Wo, N, L.F), [1 2 4 3]);
-    cache.cols = cols;
+    out = rows * L.W' + L.b';
+    out = permute(reshape(out, Ho, Wo, N, L.F), [1 2 4 3]);
+    cache.rows = rows;
     cache.size = [H W C N];
 end
 

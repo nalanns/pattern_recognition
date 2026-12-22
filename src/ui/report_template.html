@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="tr" data-lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project 4: Pattern Recognition System</title>
+<style>
+  :root { --ink:#191919; --muted:#666; --line:#e3e3e3; --page:#f6f6f4; --card:#fff; --accent:#1b64be; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--page); color:var(--ink); font:16px/1.55 "Segoe UI", system-ui, -apple-system, sans-serif; }
+  main { max-width:1180px; margin:0 auto; padding:40px 24px 80px; }
+  html[data-lang="tr"] .en, html[data-lang="en"] .tr { display:none; }
+  header { display:flex; justify-content:space-between; align-items:flex-start; gap:24px; }
+  h1 { font-size:30px; line-height:1.2; margin:0 0 6px; text-wrap:balance; }
+  h2 { font-size:22px; margin:56px 0 16px; padding-top:16px; border-top:1px solid var(--line); }
+  .sub { color:var(--muted); margin:0; }
+  button { font:inherit; padding:8px 14px; border:1px solid var(--line); border-radius:6px; background:var(--card); color:var(--accent); cursor:pointer; white-space:nowrap; }
+  button:focus-visible, a:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:12px; margin:28px 0; }
+  .kpi { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:16px; color:var(--muted); font-size:14px; }
+  .kpi b { display:block; font-size:28px; color:var(--ink); line-height:1.2; }
+  nav { display:flex; flex-wrap:wrap; gap:6px 18px; margin:20px 0 28px; }
+  a { color:var(--accent); }
+  .wrap { overflow-x:auto; background:var(--card); border:1px solid var(--line); border-radius:8px; }
+  table { border-collapse:collapse; width:100%; font-variant-numeric:tabular-nums; }
+  th, td { text-align:left; padding:9px 14px; border-bottom:1px solid var(--line); }
+  tr:last-child td { border-bottom:0; }
+  th { font-size:14px; color:var(--muted); font-weight:600; }
+  .n { text-align:right; }
+  figure { margin:0 0 24px; background:var(--card); border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  figure img { display:block; width:100%; height:auto; }
+  figcaption { padding:12px 18px 16px; border-top:1px solid var(--line); max-width:85ch; }
+  li { margin:6px 0; max-width:85ch; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1><span class="tr">Trafik tabelası tanıma: veri analizi ve sonuçlar</span><span class="en">Traffic sign recognition: data analysis and results</span></h1>
+      <p class="sub">EE 470, Project 4 &middot; {{DATE}}</p>
+    </div>
+    <button id="lang" type="button">English</button>
+  </header>
+  <div class="kpis">{{KPI}}</div>
+  <div class="wrap"><table>
+    <tr><th><span class="tr">Yöntem</span><span class="en">Method</span></th>
+        <th><span class="tr">Özellikler</span><span class="en">Features</span></th>
+        <th class="n"><span class="tr">Doğrulama (%)</span><span class="en">Validation (%)</span></th>
+        <th class="n">Test (%)</th>
+        <th class="n"><span class="tr">Resmî test (%)</span><span class="en">Official test (%)</span></th>
+        <th class="n"><span class="tr">Eğitim (sn)</span><span class="en">Training (s)</span></th>
+        <th class="n"><span class="tr">Tahmin (sn)</span><span class="en">Prediction (s)</span></th></tr>
+    {{ROWS}}
+  </table></div>
+  <nav>{{MENU}}</nav>
+  {{BODY}}
+  <h2><span class="tr">Sınırlar</span><span class="en">Limitations</span></h2>
+  <ul>{{LIMITS}}</ul>
+</main>
+<script>
+  var root = document.documentElement, button = document.getElementById('lang');
+  button.onclick = function () {
+    var next = root.dataset.lang === 'tr' ? 'en' : 'tr';
+    root.dataset.lang = next;
+    root.lang = next;
+    button.textContent = next === 'tr' ? 'English' : 'Türkçe';
+  };
+</script>
+</body>
+</html>

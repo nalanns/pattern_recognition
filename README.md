@@ -1,42 +1,42 @@
 # Project 4: Data Analysis and Pattern Recognition System
 
-MATLAB implementation of the 10-task project outline. Requires the Image Processing Toolbox (`imresize`, `rgb2gray`, `im2uint8`).
+MATLAB implementation of the 10-task project outline, tested on the GTSRB traffic signs (43 classes, 39209 images).
+Only the Image Processing Toolbox is needed (`imresize`, `rgb2gray`, `im2uint8`). All classifiers, LDA, k-means and backpropagation are written in this repository.
 
 ## Run
 
-1. Put the GTSRB training images in `data/Train/` (class subfolders `0` ... `42`). If the folder is not there, `main` asks for it.
+1. Put the GTSRB training images in `data/Train/` (class folders `0` ... `42`). If the folder is somewhere else, `main` asks for it once and remembers it in `data/dataset_path.txt`.
 2. In MATLAB, go to this folder and run `main`.
-3. Figures, `report.txt`, `methods.csv` and `results.mat` are written to `results/`.
+3. The report with all figures opens in the browser: `results/report.html` (Turkish and English).
 
-GUI: `addpath(genpath('src')); patternRecognitionApp`
+GUI: `addpath(genpath('src')); patternRecognitionApp`, then button 1, then button 2. **Load results** opens a `results.mat` made by `main`, so nothing has to be trained again.
 
-- Run data analysis, then train one method or all methods.
-- Save results writes `results.mat`; Load results opens a `results.mat` from `main` or from the GUI, so results trained on another computer can be viewed without training.
+Optional: with the official test set in `data/Test/` and `data/Test.csv` (or `data/official_test.zip`), `main` also measures the trained models on these 12630 images.
 
-Tests only: `addpath(genpath('src')); addpath('tests'); runTests`
+Tests only: `addpath(genpath('src')); addpath('tests'); runTests; runIntegrationTest`
 
-Loaded images are cached in `results/images_cache.mat`; delete it after changing the dataset.
+`results/images_cache.mat` holds the loaded images; delete it after changing the dataset.
 
-## Structure
+## Tasks
 
-| Folder | Contents | Tasks |
+| Task | Where | What it does |
 |---|---|---|
-| `src/data_analysis` | loading, track-based train/validation/test split, entropy, dynamic range, region-mean features, ranking, selection, separability, grid search | 1-5, 7, 8 |
-| `src/pattern_recognition` | KNN (accelerated + brute force), Mahalanobis, SVM, Naive Bayes, CNN with backpropagation | 6 |
-| `src/ui` | plots, CNN drawing, `patternRecognitionApp` | 9 |
-| `tests` | unit tests | 10 |
-| `src/finalReport.m` | report and CSV | 10 |
-
-## Interface contract
-
-- Images: cell array of grayscale matrices; after Tasks 1-2 all are `R x R`, values `0 ... B-1`.
-- Labels `y`: N x 1 integers `1 ... C`, same order as images; `classNames{c}` is the folder name.
-- Split: `split.train`, `split.val`, `split.test` index vectors; whole tracks go to one subset.
-- Features `X`: N x d; CNN input `T`: R x R x 1 x N.
-- Every method: `model = train(Xtr, ytr, Xva, yva, params)`, `yhat = predict(model, X)` (see `getMethod.m`).
+| 1 | `entropyAnalysis`, `plateauResolution` | Mean entropy at 4x4, 8x8, ... up to the original size. Selected: first resolution whose next doubling adds less than 0.1 bit. Images are never enlarged. |
+| 2 | `dynamicRange` | Occupied bins and entropy per image for 256 ... 2 bins. Selected: smallest bin count that recognizes as well as 256 levels (one standard error). |
+| 3 | `extractFeatures` | Mean of 4x4 (or finer) regions. |
+| 4 | `rankFeatures` | 1NN accuracy of every feature alone, and mutual information. |
+| 5 | `selectFeatures` | Accuracy for the top k features and for forward selection; smallest subset within one standard error of the best. |
+| 6 | `src/pattern_recognition` | KNN with ordered search, Mahalanobis, linear SVM, Gaussian Naive Bayes, CNN. |
+| 7 | `separability` | Share of distinct quantized vectors that belong to one class, with collision examples. |
+| 8 | `gridSearch`, `gradientSearch` | Finer grids while the required accuracy is not reached; then region means of edge-direction maps, compressed with LDA. |
+| 9 | `src/ui` | `patternRecognitionApp` and all figures (`figureCatalog`). |
+| 10 | `finalReport`, `tests` | Report, CSV, unit tests, integration test. |
 
 ## Settings
 
-Task 1 picks the first resolution whose next doubling adds less than half the entropy gain of the previous doubling. After Task 2, each image is standardized (zero mean, unit variance) before feature extraction and CNN training.
+Everything is in `src/interfaces/defaultOptions.m`. The interface between the modules is described in `docs/INTERFACE.md`.
 
-`src/defaultOptions.m`: data folder, split ratios, seed, grid sizes, `requiredAccuracy` (empty = data-driven), methods, CNN layers (`'conv 8 3, pool 2, fc 64'`) and epochs.
+## Rules that must stay
+
+- The split is by track: all frames of one physical sign are in one subset. A random split puts nearly identical frames into training and test and makes the accuracy look higher than it is.
+- The test set is not used for any choice (resolution, gray levels, features, parameters, epochs).

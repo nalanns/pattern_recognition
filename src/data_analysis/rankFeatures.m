@@ -1,4 +1,6 @@
 function rk = rankFeatures(F, y, split, Q)
+% Task 4: score every feature alone with a 1NN classifier; mutual information
+% with the class label is the second measure.
     Xtr = F(split.train, :);
     ytr = y(split.train);
     Xva = F(split.val, :);

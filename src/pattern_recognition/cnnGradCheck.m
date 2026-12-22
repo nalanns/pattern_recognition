@@ -1,7 +1,8 @@
-function maxRelErr = cnnGradCheck()
+function maxRelErr = cnnGradCheck(config, inSize)
+% Compares backpropagation with the numerical derivative of the loss.
     rng(0);
-    net = cnnInit(cnnParseConfig('conv 3 3, pool 2, fc 6'), [7 7 1], 4);
-    X = randn(7, 7, 1, 5);
+    net = cnnInit(cnnParseConfig(config), inSize, 4);
+    X = randn([inSize 5]);
     y = [1 2 3 4 2];
     [Z, caches] = cnnForward(net, X);
     [~, dZ] = cnnLoss(Z, y);
