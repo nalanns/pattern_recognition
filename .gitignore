@@ -1,7 +1,4 @@
 data/
 gtsrb/
-results/*.mat
-results/*.png
-results/*.txt
-results/*.csv
+results/
 .DS_Store

@@ -1,19 +1,16 @@
 function yhat = knnPredictBrute(model, Xq)
-    Xs = model.X;
-    ys = model.y;
-    K = model.K;
+% Reference: compares every test sample with every training sample.
+    Xq = double(Xq);
     q = size(Xq, 1);
-    yhat = zeros(q, 1);
+    n = size(model.X, 1);
+    K = min(model.K, n);
+    X(model.original, :) = model.X;
+    y(model.original, 1) = model.y;
+    J = zeros(q, K);
     chunk = 500;
     for s = 1:chunk:q
         idx = s:min(s + chunk - 1, q);
-        D = zeros(numel(idx), size(Xs, 1));
-        for j = 1:size(Xs, 2)
-            D = D + (Xq(idx, j) - Xs(:, j)') .^ 2;
-        end
-        [~, ord] = sort(D, 2);
-        for i = 1:numel(idx)
-            yhat(idx(i)) = knnVote(ys(ord(i, 1:K)));
-        end
+        [~, J(idx, :)] = smallestK(squaredDistances(Xq(idx, :), X), K);
     end
+    yhat = knnVote(reshape(y(J), q, K));
 end

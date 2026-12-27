@@ -1,7 +1,18 @@
-function sel = selectFeatures(F, y, split, order)
-    Xtr = F(split.train, :);
+function sel = selectFeatures(F, y, split, order, stride)
+% Task 5: accuracy with the top k ranked features for k = 1 ... d, and the
+% smallest subset within the allowed drop. The baseline with all features is
+% refAcc. Extra features can also hurt 1NN, so the target is the best accuracy
+% reached with any k; it is never below the baseline.
+% Forward selection is a second way to build subsets: it adds the feature that
+% helps most together with those already chosen. It searches on every
+% stride-th image (neighboring frames of a track are nearly equal) and the
+% resulting order is then measured on all images.
+    if nargin < 5
+        stride = 1;
+    end
+    Xtr = single(F(split.train, :));
     ytr = y(split.train);
-    Xva = F(split.val, :);
+    Xva = single(F(split.val, :));
     yva = y(split.val);
     d = size(F, 2);
 
@@ -11,41 +22,55 @@ function sel = selectFeatures(F, y, split, order)
         sel.topCurve(k) = nn1Accuracy(Xtr(:, cols), ytr, Xva(:, cols), yva);
     end
     sel.refAcc = sel.topCurve(d);
-    [sel.bestAcc, sel.bestK] = max(sel.topCurve);
-    sel.allowedDrop = sqrt(sel.bestAcc * (1 - sel.bestAcc) / numel(yva));
-    goal = sel.bestAcc - sel.allowedDrop;
-    sel.kTop = find(sel.topCurve >= goal, 1);
-    sel.topSet = order(1:sel.kTop);
 
-    sel.forwardSet = [];
-    sel.forwardAcc = [];
-    remaining = 1:d;
-    while ~isempty(remaining)
-        best = -1;
-        bestF = 0;
-        for f = remaining
-            cols = [sel.forwardSet f];
-            a = nn1Accuracy(Xtr(:, cols), ytr, Xva(:, cols), yva);
-            if a > best
-                best = a;
-                bestF = f;
-            end
-        end
-        sel.forwardSet(end+1) = bestF;
-        sel.forwardAcc(end+1) = best;
-        remaining(remaining == bestF) = [];
-        if best >= goal
-            break;
-        end
+    sel.forwardSet = forwardSearch(Xtr(1:stride:end, :), ytr(1:stride:end), Xva(1:stride:end, :), yva(1:stride:end));
+    sel.forwardAcc = zeros(1, numel(sel.forwardSet));
+    for k = 1:numel(sel.forwardSet)
+        cols = sel.forwardSet(1:k);
+        sel.forwardAcc(k) = nn1Accuracy(Xtr(:, cols), ytr, Xva(:, cols), yva);
     end
 
-    if numel(sel.forwardSet) < numel(sel.topSet)
-        sel.chosen = sel.forwardSet;
+    sel.bestAcc = max([sel.topCurve sel.forwardAcc]);
+    sel.allowedDrop = standardError(sel.bestAcc, numel(yva));
+    goal = sel.bestAcc - sel.allowedDrop;
+    kTop = find(sel.topCurve >= goal, 1);
+    kFwd = find(sel.forwardAcc >= goal, 1);
+    if isempty(kTop) || (~isempty(kFwd) && kFwd < kTop)
+        sel.chosen = sel.forwardSet(1:kFwd);
         sel.chosenMethod = 'forward selection';
-        sel.chosenAcc = sel.forwardAcc(end);
+        sel.chosenAcc = sel.forwardAcc(kFwd);
     else
-        sel.chosen = sel.topSet;
+        sel.chosen = order(1:kTop);
         sel.chosenMethod = 'top-k ranking';
-        sel.chosenAcc = sel.topCurve(sel.kTop);
+        sel.chosenAcc = sel.topCurve(kTop);
+    end
+end
+
+function chosen = forwardSearch(Xtr, ytr, Xva, yva)
+% The distance matrix grows by one feature per step, so a candidate only needs
+% its own squared difference. Stops when 3 steps in a row bring no improvement.
+    n = size(Xtr, 1);
+    q = size(Xva, 1);
+    remaining = 1:size(Xtr, 2);
+    chosen = [];
+    curve = [];
+    D = zeros(n, q, 'single');
+    while ~isempty(remaining)
+        acc = zeros(size(remaining));
+        for i = 1:numel(remaining)
+            f = remaining(i);
+            [~, nearest] = min(D + (Xtr(:, f) - Xva(:, f)') .^ 2, [], 1);
+            acc(i) = mean(ytr(nearest(:)) == yva);
+        end
+        [best, i] = max(acc);
+        f = remaining(i);
+        chosen(end+1) = f;
+        curve(end+1) = best;
+        remaining(i) = [];
+        D = D + (Xtr(:, f) - Xva(:, f)') .^ 2;
+        [~, peak] = max(curve);
+        if numel(curve) - peak >= 3
+            break;
+        end
     end
 end

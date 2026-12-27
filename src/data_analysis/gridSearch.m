@@ -1,15 +1,18 @@
-function [grids, chosen] = gridSearch(images, y, split, gridSizes, Q, sepLevels, requiredAccuracy)
-    R = size(images{1}, 1);
+function [grids, chosen] = gridSearch(Z, y, split, opts, Q, sepLevels)
+% Tasks 3, 4, 5, 7 and 8 for every region grid. A finer grid is only tried while
+% the required validation accuracy is not reached. Selected is the smallest grid
+% that meets the target; if none does, the smallest grid within one standard
+% error of the best one.
+    R = size(Z, 1);
     grids = struct([]);
-    chosen = [];
-    for G = gridSizes
+    for G = opts.gridSizes
         if G > R
             fprintf('  Grid %dx%d skipped: larger than the %dx%d images\n', G, G, R, R);
             continue;
         end
-        F = extractFeatures(images, G);
+        F = extractFeatures(Z, G);
         rk = rankFeatures(F, y, split, Q);
-        sel = selectFeatures(F, y, split, rk.order);
+        sel = selectFeatures(F, y, split, rk.order, opts.searchStride);
         seps = cell(1, numel(sepLevels));
         sepsAll = cell(1, numel(sepLevels));
         for i = 1:numel(sepLevels)
@@ -24,22 +27,14 @@ function [grids, chosen] = gridSearch(images, y, split, gridSizes, Q, sepLevels,
         grids(g).sel = sel;
         grids(g).sep = [seps{:}];
         grids(g).sepAll = [sepsAll{:}];
-
         fprintf('  Grid %dx%d: all %d features %.4f, %s keeps %d features %.4f (validation)\n', ...
                 G, G, G * G, sel.refAcc, sel.chosenMethod, numel(sel.chosen), sel.chosenAcc);
-
-        if ~isempty(requiredAccuracy) && sel.chosenAcc >= requiredAccuracy
+        if sel.chosenAcc >= opts.requiredAccuracy
             chosen = g;
             return;
         end
     end
-
     accs = arrayfun(@(s) s.sel.chosenAcc, grids);
-    if isempty(requiredAccuracy)
-        [best, b] = max(accs);
-        se = sqrt(best * (1 - best) / numel(split.val));
-        chosen = find(accs >= best - se, 1);
-    else
-        [~, chosen] = max(accs);
-    end
+    best = max(accs);
+    chosen = find(accs >= best - standardError(best, numel(split.val)), 1);
 end
