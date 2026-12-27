@@ -1,7 +1,7 @@
 # Project 4: Data Analysis and Pattern Recognition System
 
 MATLAB implementation of the 10-task project outline, tested on the GTSRB traffic signs (43 classes, 39209 images).
-Only the Image Processing Toolbox is needed (`imresize`, `rgb2gray`, `im2uint8`). All classifiers, LDA, k-means and backpropagation are written in this repository.
+Only the Image Processing Toolbox is needed (`imresize`, `rgb2gray`, `im2uint8`). All classifiers, k-means and backpropagation are written in this repository.
 
 ## Run
 
@@ -28,7 +28,7 @@ Tests only: `addpath(genpath('src')); addpath('tests'); runTests; runIntegration
 | 5 | `selectFeatures` | Accuracy for the top k features and for forward selection; smallest subset within one standard error of the best. |
 | 6 | `src/pattern_recognition` | KNN with ordered search, Mahalanobis, linear SVM, Gaussian Naive Bayes, CNN. |
 | 7 | `separability` | Share of distinct quantized vectors that belong to one class, with collision examples. |
-| 8 | `gridSearch`, `gradientSearch` | Finer grids while the required accuracy is not reached; then region means of edge-direction maps, compressed with LDA. |
+| 8 | `gridSearch` | Finer region grids (4x4, 5x5, 6x6, 8x8) while the required accuracy is not reached. |
 | 9 | `src/ui` | `patternRecognitionApp` and all figures (`figureCatalog`). |
 | 10 | `finalReport`, `tests` | Report, CSV, unit tests, integration test. |
 

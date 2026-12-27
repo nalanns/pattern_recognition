@@ -8,7 +8,6 @@ function results = runIntegrationTest()
     opts.resultsDir = fullfile(folder, 'results');
     opts.figuresDir = fullfile(opts.resultsDir, 'figures');
     opts.gridSizes = [4 5];
-    opts.gradientGrids = 4;
     opts.searchStride = 1;
     opts.cnnEpochs = 3;
     mkdir(opts.resultsDir);
@@ -16,10 +15,10 @@ function results = runIntegrationTest()
     try
         A = runAnalysis(fullfile(folder, 'Train'), opts);
         results(end+1) = check('Integration: labels, images and features are aligned', ...
-                               size(A.images, 3) == numel(A.y) && size(A.X, 1) == numel(A.y) && size(A.grad.X, 1) == numel(A.y));
+                               size(A.images, 3) == numel(A.y) && size(A.X, 1) == numel(A.y));
         rec = runRecognition(A, opts);
         results(end+1) = check('Integration: every method runs on the same test set', ...
-                               numel(rec) == 9 && all(arrayfun(@(r) numel(r.yhat) == numel(A.split.test), rec)));
+                               numel(rec) == 5 && all(arrayfun(@(r) numel(r.yhat) == numel(A.split.test), rec)));
         results(end+1) = check('Integration: the shapes are recognized', max([rec.testAcc]) > 0.9);
         figs = exportFigures(A, rec, opts);
         html = finalReport(A, rec, opts, results, figs);

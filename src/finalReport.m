@@ -18,9 +18,9 @@ end
 
 function writeCsv(file, rec)
     fid = fopen(file, 'w');
-    fprintf(fid, 'method,features,parameters,validation_accuracy,test_accuracy,official_test_accuracy,train_time_s,predict_time_s\n');
+    fprintf(fid, 'method,input,parameters,validation_accuracy,test_accuracy,official_test_accuracy,train_time_s,predict_time_s\n');
     for i = 1:numel(rec)
-        fprintf(fid, '%s,%s,"%s",%.4f,%.4f,%.4f,%.3f,%.3f\n', rec(i).name, rec(i).features, paramString(rec(i).params), ...
+        fprintf(fid, '%s,%s,"%s",%.4f,%.4f,%.4f,%.3f,%.3f\n', rec(i).name, rec(i).input, paramString(rec(i).params), ...
                 rec(i).valAcc, rec(i).testAcc, rec(i).officialAcc, rec(i).trainTime, rec(i).predictTime);
     end
     fclose(fid);
@@ -66,26 +66,16 @@ function writeText(file, A, rec, opts, testResults)
                 A.grids(i).G, A.grids(i).G, A.grids(i).G ^ 2, q.refAcc, q.bestAcc, numel(q.chosen), q.chosenAcc, q.chosenMethod);
     end
     fprintf(fid, '  Selected: %dx%d, features %s\n', A.G, A.G, mat2str(A.selected));
-    fprintf(fid, '\nTASK 8 REFINEMENT: region means of %d edge-direction maps + LDA\n', A.grad.nBins);
-    for i = 1:numel(A.grad.grids)
-        if ~isnan(A.grad.acc(i))
-            fprintf(fid, '  %dx%d: %d region means -> %d LDA features, 1NN %.4f\n', A.grad.grids(i), A.grad.grids(i), ...
-                    A.grad.rawCount(i), size(A.grad.X, 2), A.grad.acc(i));
-        end
-    end
-    fprintf(fid, '  Selected: %dx%d. LDA is fitted on the training images only.\n', A.grad.G, A.grad.G);
     fprintf(fid, '\nTASK 7 SEPARABILITY\n');
     fprintf(fid, '  Rule: vectors are equal when every feature falls into the same of Q equal bins.\n');
-    fprintf(fid, '  %4s  %-36s %-36s\n', 'Q', 'selected region means', 'gradient + LDA');
+    fprintf(fid, '  %4s  %-24s %-24s %s\n', 'Q', 'single-class groups', 'one-image groups', 'ratio without one-image groups');
     for i = 1:numel(g.sep)
         a = g.sep(i);
-        b = A.grad.sep(i);
-        fprintf(fid, '  %4d  %.4f (one-image groups %.4f)       %.4f (one-image groups %.4f)\n', ...
-                a.Q, a.ratioGroups, a.singleShare, b.ratioGroups, b.singleShare);
+        fprintf(fid, '  %4d  %-24.4f %-24.4f %.4f\n', a.Q, a.ratioGroups, a.singleShare, a.ratioShared);
     end
     fprintf(fid, '\nTASK 6 RECOGNITION (test set)\n');
     for i = 1:numel(rec)
-        fprintf(fid, '  %-12s %-12s acc %.4f  train %.2f s  predict %.2f s  %s\n', rec(i).name, rec(i).features, ...
+        fprintf(fid, '  %-12s acc %.4f  train %.2f s  predict %.2f s  %s\n', rec(i).name, ...
                 rec(i).testAcc, rec(i).trainTime, rec(i).predictTime, paramString(rec(i).params));
         if isfield(rec(i).extra, 'bruteTime')
             fprintf(fid, '               brute force %.2f s, ordered search %.1fx faster with %.1f%% of the distances, agreement %.4f\n', ...
@@ -95,14 +85,13 @@ function writeText(file, A, rec, opts, testResults)
     if any(~isnan([rec.officialAcc]))
         fprintf(fid, '\nOFFICIAL GTSRB TEST SET (12630 further images, same models)\n');
         for i = 1:numel(rec)
-            fprintf(fid, '  %-12s %-12s acc %.4f\n', rec(i).name, rec(i).features, rec(i).officialAcc);
+            fprintf(fid, '  %-12s acc %.4f\n', rec(i).name, rec(i).officialAcc);
         end
     end
     fprintf(fid, '\nTASK 10 DATA SIZE PER IMAGE\n');
     fprintf(fid, '  Original grayscale: %.0f bits\n', origBits);
     fprintf(fid, '  Resized and quantized image: %.0f bits (%.1fx smaller)\n', imgBits, origBits / imgBits);
     fprintf(fid, '  Selected region means: %d numbers, %d bits (%.1fx smaller)\n', numel(A.selected), 32 * numel(A.selected), origBits / (32 * numel(A.selected)));
-    fprintf(fid, '  Gradient + LDA: %d numbers, %d bits (%.1fx smaller)\n', size(A.grad.X, 2), 32 * size(A.grad.X, 2), origBits / (32 * size(A.grad.X, 2)));
     if ~isempty(testResults)
         fprintf(fid, '\nTASK 10 TESTS\n');
         for i = 1:numel(testResults)
@@ -169,8 +158,12 @@ function writeHtml(file, A, rec, testResults, figs)
         if ~isnan(rec(i).officialAcc)
             official = sprintf('%.1f', 100 * rec(i).officialAcc);
         end
+        input = both(sprintf('%d bölge ortalaması', numel(A.selected)), sprintf('%d region means', numel(A.selected)));
+        if strcmp(rec(i).input, 'images')
+            input = both(sprintf('%dx%d görüntü', A.ent.Rstar, A.ent.Rstar), sprintf('%dx%d image', A.ent.Rstar, A.ent.Rstar));
+        end
         rows = [rows, sprintf('<tr><td>%s</td><td>%s</td><td class="n">%.1f</td><td class="n"><b>%.1f</b></td><td class="n">%s</td><td class="n">%.2f</td><td class="n">%.2f</td></tr>\n', ...
-                prettyName(rec(i).name), prettyName(rec(i).features), 100 * rec(i).valAcc, 100 * rec(i).testAcc, official, rec(i).trainTime, rec(i).predictTime)];
+                prettyName(rec(i).name), input, 100 * rec(i).valAcc, 100 * rec(i).testAcc, official, rec(i).trainTime, rec(i).predictTime)];
     end
 
     heads = {0, 'Veri seti', 'Dataset'; 1, 'Task 1: Entropi ve çözünürlük', 'Task 1: Entropy and resolution'; ...

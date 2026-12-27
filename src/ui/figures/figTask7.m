@@ -6,9 +6,9 @@ function figTask7(parent, ctx, view)
         case 'separability'
             headline(parent, 'Task 7: do equal feature vectors come from one class?', ...
                      'Two vectors count as equal when every feature falls into the same of Q equal bins. The ratio is an indicator, not an accuracy.');
-            sets = {g.sep, g.sepAll, A.grad.sep};
-            names = {sprintf('selected region means (%d)', numel(A.selected)), sprintf('all region means (%d)', g.G ^ 2), sprintf('gradient + LDA (%d)', size(A.grad.X, 2))};
-            cols = [s.blue; s.orange; s.aqua];
+            sets = {g.sep, g.sepAll};
+            names = {sprintf('selected region means (%d)', numel(A.selected)), sprintf('all region means (%d)', g.G ^ 2)};
+            cols = [s.blue; s.orange];
             what = {'ratioGroups', 'singleShare', 'ratioShared'};
             titles = {'Single-class groups / all distinct groups', 'Groups that hold only one image', 'The same ratio without the one-image groups'};
             Q = [g.sep.Q];
@@ -16,7 +16,7 @@ function figTask7(parent, ctx, view)
                 ax = tileAxes(parent, 1, 3, k, [0.05 0.14 0.93 0.68], [0.05 0]);
                 hold(ax, 'on');
                 h = [];
-                for j = 1:3
+                for j = 1:numel(sets)
                     h = [h, plot(ax, log2(Q), 100 * [sets{j}.(what{k})], '-o', 'Color', cols(j, :), 'LineWidth', 2, 'MarkerFaceColor', cols(j, :), 'MarkerSize', 6)];
                 end
                 hold(ax, 'off');

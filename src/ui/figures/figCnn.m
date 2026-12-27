@@ -59,7 +59,7 @@ function figCnn(parent, ctx, view)
             k = right(i);
             headline(parent, 'CNN: one sign on its way through the network', ...
                      'Each small picture is the output of one filter; dark blue = strong reaction. On the right the final probabilities.');
-            X = methodInput(A, 'images', '', k);
+            X = methodInput(A, 'images', k);
             ax = canvasAxes(parent, [0.01 0.22 0.17 0.50], [0 1], [0 1.15]);
             placeImage(ax, X(:, :, 1), 0, 0, 1, 1, viewRange(X(:, :, 1)));
             label(ax, 0.5, 1.08, A.labels{A.y(k)}, 'FontSize', 12, 'FontWeight', 'bold');

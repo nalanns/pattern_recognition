@@ -19,7 +19,6 @@ function figOneImage(parent, A, rec, t)
             verdict = 'correct';
         end
         text(0.1, y + 0.32, prettyName(rec(i).name), 'Parent', ax, 'FontSize', 13, 'FontWeight', 'bold', 'Color', s.ink);
-        text(0.1, y + 0.72, prettyName(rec(i).features), 'Parent', ax, 'FontSize', 11, 'Color', s.muted);
         placeImage(ax, A.samples(guess).crop, 3.4, y, 1, 1, viewRange(A.samples(guess).crop));
         rectangle('Parent', ax, 'Position', [3.4 y 1 1], 'EdgeColor', color, 'LineWidth', 3);
         text(4.7, y + 0.32, A.labels{guess}, 'Parent', ax, 'FontSize', 13, 'Color', s.ink, 'Interpreter', 'none');

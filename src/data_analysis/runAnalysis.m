@@ -4,7 +4,7 @@ function A = runAnalysis(dataFolder, opts)
     verifyDataset(images, y, classNames, groups);
     fprintf('%d images, %d classes, %d tracks\n', numel(images), numel(classNames), numel(unique(groups)));
 
-    A.version = 2;
+    A.version = 3;
     A.dataFolder = dataFolder;
     A.y = y;
     A.classNames = classNames;
@@ -45,15 +45,6 @@ function A = runAnalysis(dataFolder, opts)
     A.selected = g.sel.chosen;
     A.X = double(g.F(:, A.selected));
     fprintf('Chosen grid %dx%d with %d features: %s\n', A.G, A.G, numel(A.selected), mat2str(A.selected));
-
-    fprintf('Task 8 refinement: gradient region means + LDA\n');
-    A.grad = gradientSearch(Z, y, A.split, opts);
-    seps = cell(1, numel(A.sepLevels));
-    for i = 1:numel(A.sepLevels)
-        seps{i} = separability(A.grad.X, y, A.sepLevels(i));
-    end
-    A.grad.sep = [seps{:}];
-    fprintf('Chosen gradient grid %dx%d, %d features\n', A.grad.G, A.grad.G, size(A.grad.X, 2));
 end
 
 function samples = pickSamples(original, cropped, y, split)

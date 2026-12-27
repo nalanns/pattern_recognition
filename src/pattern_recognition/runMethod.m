@@ -1,11 +1,8 @@
-function r = runMethod(A, name, opts, params, featureSet)
+function r = runMethod(A, name, opts, params)
 % Task 6 for one method: choose the parameters on the validation set, train,
 % predict the test set, and measure accuracy, confusion matrix and times.
     if nargin < 4
         params = [];
-    end
-    if nargin < 5
-        featureSet = 'gradientLDA';
     end
     if isempty(opts.cnnConfig)
         opts.cnnConfig = suggestCnnConfig(A.ent.Rstar);
@@ -13,13 +10,10 @@ function r = runMethod(A, name, opts, params, featureSet)
     opts.numClasses = numel(A.classNames);
     rng(opts.seed);
     m = getMethod(name, opts);
-    if strcmp(m.input, 'images')
-        featureSet = 'images';
-    end
     s = A.split;
-    Xtr = methodInput(A, m.input, featureSet, s.train);
-    Xva = methodInput(A, m.input, featureSet, s.val);
-    Xte = methodInput(A, m.input, featureSet, s.test);
+    Xtr = methodInput(A, m.input, s.train);
+    Xva = methodInput(A, m.input, s.val);
+    Xte = methodInput(A, m.input, s.test);
     ytr = A.y(s.train); yva = A.y(s.val); yte = A.y(s.test);
 
     p = m.defaults;
@@ -43,7 +37,7 @@ function r = runMethod(A, name, opts, params, featureSet)
     end
 
     r.name = name;
-    r.features = featureSet;
+    r.input = m.input;
     r.params = p;
     r.tuning = tuning;
     tic;

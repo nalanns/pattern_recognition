@@ -9,34 +9,33 @@ function figTask6(parent, ctx, view)
             headline(parent, sprintf('Task 6: up to %.1f %% on signs the methods have never seen', 100 * max([rec.testAcc])), ...
                      sprintf('Test set: %d images of about %d signs. Differences of one or two points between methods are not meaningful.', numel(te), round(A.nTracks * numel(te) / numel(A.y))));
             ax = axes('Parent', parent, 'Position', [0.06 0.12 0.92 0.72]);
-            [names, M] = accuracyTable(rec);
-            sets = {'regionMeans', 'gradientLDA', 'images'};
-            cols = [s.blue; s.orange; s.aqua];
+            n = numel(rec);
+            acc = 100 * [rec.testAcc];
+            useImages = strcmp({rec.input}, 'images');
+            sets = {find(~useImages), find(useImages)};
+            cols = [s.blue; s.aqua];
+            texts = {sprintf('%d selected region means', numel(A.selected)), sprintf('whole %dx%d image', A.ent.Rstar, A.ent.Rstar)};
             hold(ax, 'on');
             h = [];
             shown = {};
-            for j = 1:3
-                have = find(~isnan(M(:, j)))';
-                if isempty(have)
-                    continue;
-                end
-                dx = (j - 1.5) * 0.36 * (j < 3);
-                h = [h, drawBars(ax, have + dx, 100 * M(have, j), 0.32, cols(j, :))];
-                shown{end+1} = prettyName(sets{j});
-                for i = have
-                    label(ax, i + dx, 100 * M(i, j) + 2.5, sprintf('%.1f', 100 * M(i, j)), 'FontSize', 12, 'FontWeight', 'bold');
+            for j = 1:2
+                if ~isempty(sets{j})
+                    h = [h, drawBars(ax, sets{j}, acc(sets{j}), 0.5, cols(j, :))];
+                    shown{end+1} = texts{j};
                 end
             end
             hold(ax, 'off');
+            for i = 1:n
+                label(ax, i, acc(i) + 2.5, sprintf('%.1f', acc(i)), 'FontSize', 13, 'FontWeight', 'bold');
+            end
             styleAxes(ax, 'Test accuracy', '', '%');
-            set(ax, 'XLim', [0.4 numel(names) + 0.6], 'YLim', [0 118], 'YTick', 0:20:100, 'XTick', 1:numel(names), ...
-                    'XTickLabel', cellfun(@prettyName, names, 'UniformOutput', false), 'XGrid', 'off', 'FontSize', 12);
+            set(ax, 'XLim', [0.4 n + 0.6], 'YLim', [0 125], 'YTick', 0:20:100, 'XTick', 1:n, ...
+                    'XTickLabel', cellfun(@prettyName, {rec.name}, 'UniformOutput', false), 'XGrid', 'off', 'FontSize', 12);
             legend(ax, h, shown, 'Location', 'northwest', 'Box', 'off');
         case 'official'
-            best = bestPerMethod(rec);
-            best = best(~isnan([rec(best).officialAcc]));
+            best = find(~isnan([rec.officialAcc]));
             headline(parent, 'Task 6: our test set and the official GTSRB test set', ...
-                     'The same trained models on 12630 further images. Better feature set of each method.');
+                     'The same trained models on 12630 further images.');
             ax = axes('Parent', parent, 'Position', [0.06 0.12 0.92 0.72]);
             V = 100 * [[rec(best).testAcc]' [rec(best).officialAcc]'];
             n = numel(best);
@@ -55,7 +54,7 @@ function figTask6(parent, ctx, view)
         case 'time'
             headline(parent, 'Task 6: training and prediction time', ...
                      sprintf('Logarithmic scale: every line is ten times the one before. Prediction covers all %d test images.', numel(te)));
-            ax = axes('Parent', parent, 'Position', [0.22 0.12 0.74 0.72]);
+            ax = axes('Parent', parent, 'Position', [0.12 0.12 0.84 0.72]);
             n = numel(rec);
             t = max([[rec.trainTime]' [rec.predictTime]'], 1e-4);
             hold(ax, 'on');
@@ -66,13 +65,13 @@ function figTask6(parent, ctx, view)
             h2 = plot(ax, t(:, 2), 1:n, 's', 'Color', s.orange, 'MarkerFaceColor', s.orange, 'MarkerSize', 10);
             hold(ax, 'off');
             styleAxes(ax, 'Time', 'Seconds (left = faster)', '');
-            names = arrayfun(@(r) sprintf('%s, %s', prettyName(r.name), prettyName(r.features)), rec, 'UniformOutput', false);
+            names = cellfun(@prettyName, {rec.name}, 'UniformOutput', false);
             set(ax, 'XScale', 'log', 'YDir', 'reverse', 'YLim', [0.5 n + 0.5], 'YTick', 1:n, 'YTickLabel', names, 'YGrid', 'off', 'XMinorGrid', 'off');
             legend(ax, [h1 h2], {'training', 'prediction'}, 'Location', 'northeast');
         case 'confusion'
             r = rec(ctx.k);
             C = size(r.confusion, 1);
-            headline(parent, sprintf('Confusion matrix: %s, %s (%.1f %%)', prettyName(r.name), prettyName(r.features), 100 * r.testAcc), ...
+            headline(parent, sprintf('Confusion matrix: %s (%.1f %%)', prettyName(r.name), 100 * r.testAcc), ...
                      'Row = true class, column = predicted class. A perfect result is only the diagonal.');
             ax = axes('Parent', parent, 'Position', [0.05 0.10 0.50 0.76]);
             M = 100 * r.confusion ./ max(sum(r.confusion, 2), 1);
@@ -95,7 +94,7 @@ function figTask6(parent, ctx, view)
                 text(2.75, y + 0.62, sprintf('%d of %d images', count(i), sum(r.confusion(from(i), :))), 'Parent', ax, 'FontSize', 10, 'Color', s.muted, 'Interpreter', 'none');
             end
         case 'classes'
-            best = bestPerMethod(rec);
+            best = 1:numel(rec);
             C = numel(A.classNames);
             M = zeros(numel(best), C);
             for i = 1:numel(best)
@@ -105,10 +104,10 @@ function figTask6(parent, ctx, view)
             E = 100 - M;
             [worst, w] = max(mean(E, 1));
             headline(parent, 'Which signs are hard?', ...
-                     sprintf('Share of wrong answers per class, with the better feature set of each method. Hardest on average: %s (%.0f %% wrong).', A.labels{w}, worst));
+                     sprintf('Share of wrong answers per class, numbers from 10 %% on. Hardest on average: %s (%.0f %% wrong).', A.labels{w}, worst));
             ax = axes('Parent', parent, 'Position', [0.09 0.30 0.84 0.54]);
             imagesc(ax, E);
-            colorScale(ax, [0 60], '% wrong');
+            colorScale(ax, [0 100], '% wrong');
             names = arrayfun(@(k) prettyName(rec(k).name), best, 'UniformOutput', false);
             set(ax, 'YTick', 1:numel(best), 'YTickLabel', names, 'XTick', [], 'FontSize', 11, 'TickLength', [0 0]);
             for c = 1:C
@@ -119,24 +118,24 @@ function figTask6(parent, ctx, view)
                 for c = 1:C
                     if E(i, c) >= 10
                         color = s.ink;
-                        if E(i, c) > 24
+                        if E(i, c) > 45
                             color = [1 1 1];
                         end
-                        label(ax, c, i, sprintf('%.0f', E(i, c)), 'Color', color, 'FontSize', 9);
+                        label(ax, c, i, sprintf('%.0f', E(i, c)), 'Color', color, 'FontSize', 8);
                     end
                 end
             end
         case 'predictions'
             r = rec(ctx.k);
-            headline(parent, sprintf('Predictions of %s, %s', prettyName(r.name), prettyName(r.features)), ...
+            headline(parent, sprintf('Predictions of %s', prettyName(r.name)), ...
                      'Random test images. Green = correct. Red = wrong, with the predicted class and the true class below.');
             rng(7);
             gallery(parent, A, r, te, randperm(numel(te), min(40, numel(te))));
         case 'mistakes'
             r = rec(ctx.k);
             wrong = find(r.yhat ~= A.y(te));
-            headline(parent, sprintf('Only the mistakes of %s, %s', prettyName(r.name), prettyName(r.features)), ...
-                     sprintf('%d of %d test images are wrong. Many of these are dark, blurred or covered.', numel(wrong), numel(te)));
+            headline(parent, sprintf('Only the mistakes of %s', prettyName(r.name)), ...
+                     sprintf('%d of %d test images are wrong. A selection of them, spread over all classes.', numel(wrong), numel(te)));
             if ~isempty(wrong)
                 pick = wrong(unique(round(linspace(1, numel(wrong), min(40, numel(wrong))))));
                 gallery(parent, A, r, te, pick);
@@ -164,7 +163,7 @@ function figTask6(parent, ctx, view)
             knnSketch(parent, A, r);
         case 'svm'
             r = rec(ctx.k);
-            headline(parent, sprintf('SVM training (%s)', prettyName(r.features)), ...
+            headline(parent, 'SVM training', ...
                      'The quantity that gradient descent makes smaller: margin errors plus the size of the weights, summed over all classes.');
             ax = axes('Parent', parent, 'Position', [0.07 0.12 0.90 0.72]);
             plot(ax, 1:numel(r.model.loss), r.model.loss, '-', 'Color', s.blue, 'LineWidth', 2);
@@ -172,19 +171,18 @@ function figTask6(parent, ctx, view)
             set(ax, 'XLim', [0 numel(r.model.loss)], 'YScale', 'log', 'YMinorGrid', 'off');
         case 'reduction'
             region = numel(A.selected);
-            lda = size(A.grad.X, 2);
             R = A.ent.Rstar;
-            bits = [A.ent.origMeanPixels * 8, R ^ 2 * 8, R ^ 2 * log2(A.dr.Bstar), lda * 32, region * 32];
+            bits = [A.ent.origMeanPixels * 8, R ^ 2 * 8, R ^ 2 * log2(A.dr.Bstar), region * 32];
             names = {'original gray image (mean)', sprintf('resized to %dx%d', R, R), sprintf('and quantized to %d levels', A.dr.Bstar), ...
-                     sprintf('gradient + LDA, %d numbers', lda), sprintf('region means, %d numbers', region)};
-            acc = {'', '', bestAcc(rec, 'images'), bestAcc(rec, 'gradientLDA'), bestAcc(rec, 'regionMeans')};
+                     sprintf('region means, %d numbers', region)};
+            acc = {'', '', bestAcc(rec, 'images'), bestAcc(rec, 'features')};
             headline(parent, 'Task 10: how small does an image become?', 'Bits per image on a logarithmic scale, and the best test accuracy reached with each representation.');
             ax = axes('Parent', parent, 'Position', [0.24 0.14 0.72 0.70]);
-            patch('XData', [50 * ones(1, 5); bits; bits; 50 * ones(1, 5)], 'YData', [(1:5) - 0.25; (1:5) - 0.25; (1:5) + 0.25; (1:5) + 0.25], ...
+            patch('XData', [50 * ones(1, 4); bits; bits; 50 * ones(1, 4)], 'YData', [(1:4) - 0.25; (1:4) - 0.25; (1:4) + 0.25; (1:4) + 0.25], ...
                   'FaceColor', s.blue, 'EdgeColor', 'none', 'Parent', ax);
             styleAxes(ax, 'Size of one image', 'Bits', '');
-            set(ax, 'XScale', 'log', 'YDir', 'reverse', 'XLim', [50 max(bits) * 25], 'YLim', [0.4 5.6], 'YTick', 1:5, 'YTickLabel', names, 'YGrid', 'off', 'XMinorGrid', 'off');
-            for i = 1:5
+            set(ax, 'XScale', 'log', 'YDir', 'reverse', 'XLim', [50 max(bits) * 25], 'YLim', [0.4 4.6], 'YTick', 1:4, 'YTickLabel', names, 'YGrid', 'off', 'XMinorGrid', 'off');
+            for i = 1:4
                 t = sprintf('%.0f bits  (%.0fx smaller)', bits(i), bits(1) / bits(i));
                 if i == 1
                     t = sprintf('%.0f bits', bits(i));
@@ -197,22 +195,8 @@ function figTask6(parent, ctx, view)
     end
 end
 
-function [names, M] = accuracyTable(rec)
-    sets = {'regionMeans', 'gradientLDA', 'images'};
-    names = {};
-    for i = 1:numel(rec)
-        if ~any(strcmp(names, rec(i).name))
-            names{end+1} = rec(i).name;
-        end
-    end
-    M = nan(numel(names), 3);
-    for i = 1:numel(rec)
-        M(strcmp(names, rec(i).name), strcmp(sets, rec(i).features)) = rec(i).testAcc;
-    end
-end
-
 function t = bestAcc(rec, set)
-    k = find(strcmp({rec.features}, set));
+    k = find(strcmp({rec.input}, set));
     t = '';
     if ~isempty(k)
         [a, i] = max([rec(k).testAcc]);
@@ -256,7 +240,7 @@ function knnSketch(parent, A, r)
     s = uiStyle();
     m = r.model;
     ax = axes('Parent', parent, 'Position', [0.55 0.10 0.42 0.74]);
-    x = methodInput(A, 'features', r.features, A.split.test(1));
+    x = methodInput(A, 'features', A.split.test(1));
     if numel(x) == 1
         x(2) = 0;                   % a single feature is drawn on a line
         m.X(:, 2) = 0;

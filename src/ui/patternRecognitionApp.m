@@ -31,9 +31,6 @@ function fig = patternRecognitionApp()
     caption(left, 'Recognition method', [0.05 0.785 0.42 0.035]);
     S.h.method = uicontrol(left, 'Style', 'popupmenu', 'String', S.opts.methods, 'Units', 'normalized', ...
                            'Position', [0.45 0.785 0.5 0.04], 'Callback', @onMethod);
-    caption(left, 'Features', [0.05 0.74 0.42 0.035]);
-    S.h.features = uicontrol(left, 'Style', 'popupmenu', 'String', {'gradient + LDA', 'region means'}, 'Units', 'normalized', ...
-                             'Position', [0.45 0.74 0.5 0.04]);
 
     labels = {'KNN: K', 'Mahalanobis: reg.', 'SVM: lambda', 'CNN layers', 'CNN epochs'};
     values = {'5', '1', '1e-3', suggestCnnConfig(32), num2str(S.opts.cnnEpochs)};
@@ -128,7 +125,6 @@ function lines = analysisLines(A)
     lines = {sprintf('%d images, %d classes', numel(A.y), numel(A.classNames)), ...
              sprintf('Resolution %dx%d, %d gray levels', A.ent.Rstar, A.ent.Rstar, A.dr.Bstar), ...
              sprintf('Region means: %dx%d grid, %d features', A.G, A.G, numel(A.selected)), ...
-             sprintf('Gradient + LDA: %dx%d grid, %d features', A.grad.G, A.grad.G, size(A.grad.X, 2)), ...
              sprintf('Suggested CNN: %s', suggestCnnConfig(A.ent.Rstar))};
 end
 
@@ -136,28 +132,18 @@ function onMethod(src, ~)
     fig = ancestor(src, 'figure');
     S = guidata(fig);
     name = selectedMethod(S);
-    if strcmp(name, 'CNN')
-        set(S.h.features, 'Enable', 'off');
-        if ~isempty(S.A)
-            setStatus(fig, {'The CNN works on the images, not on features.', ...
-                            sprintf('The data analysis chose %dx%d images.', S.A.ent.Rstar, S.A.ent.Rstar), ...
-                            sprintf('Suggested layers: %s', suggestCnnConfig(S.A.ent.Rstar)), ...
-                            'Format: conv <filters> <size>, pool <size>, fc <neurons>'});
-            refreshMenu(fig, 'cnn_architecture');
-        end
-    else
-        set(S.h.features, 'Enable', 'on');
+    if strcmp(name, 'CNN') && ~isempty(S.A)
+        setStatus(fig, {'The CNN works on the images, not on features.', ...
+                        sprintf('The data analysis chose %dx%d images.', S.A.ent.Rstar, S.A.ent.Rstar), ...
+                        sprintf('Suggested layers: %s', suggestCnnConfig(S.A.ent.Rstar)), ...
+                        'Format: conv <filters> <size>, pool <size>, fc <neurons>'});
+        refreshMenu(fig, 'cnn_architecture');
     end
 end
 
 function name = selectedMethod(S)
     names = get(S.h.method, 'String');
     name = names{get(S.h.method, 'Value')};
-end
-
-function key = selectedFeatures(S)
-    sets = {'gradientLDA', 'regionMeans'};
-    key = sets{get(S.h.features, 'Value')};
 end
 
 function onRun(src, ~)
@@ -171,10 +157,10 @@ function onRun(src, ~)
     try
         [opts, params] = guiSettings(S, name);
         setStatus(fig, {sprintf('Training %s...', name)});
-        r = runMethod(S.A, name, opts, params, selectedFeatures(S));
+        r = runMethod(S.A, name, opts, params);
         S = storeResult(S, r);
         guidata(fig, S);
-        lines = {sprintf('%s, %s', prettyName(name), prettyName(r.features)), sprintf('Test accuracy: %.2f %%', 100 * r.testAcc), ...
+        lines = {prettyName(name), sprintf('Test accuracy: %.2f %%', 100 * r.testAcc), ...
                  sprintf('Validation accuracy: %.2f %%', 100 * r.valAcc), ...
                  sprintf('Training time: %.2f s', r.trainTime), sprintf('Prediction time: %.2f s', r.predictTime)};
         if strcmp(name, 'KNN')
@@ -199,17 +185,11 @@ function onRunAll(src, ~)
         for i = 1:numel(S.opts.methods)
             name = S.opts.methods{i};
             [opts, params] = guiSettings(S, name);
-            sets = S.opts.featureSets;
-            if strcmp(name, 'CNN')
-                sets = {'images'};
-            end
-            for f = 1:numel(sets)
-                setStatus(fig, [lines, {sprintf('Training %s...', name)}]);
-                r = runMethod(S.A, name, opts, params, sets{f});
-                S = storeResult(S, r);
-                guidata(fig, S);
-                lines{end+1} = sprintf('%.1f %%  %s, %s', 100 * r.testAcc, prettyName(r.name), prettyName(r.features));
-            end
+            setStatus(fig, [lines, {sprintf('Training %s...', name)}]);
+            r = runMethod(S.A, name, opts, params);
+            S = storeResult(S, r);
+            guidata(fig, S);
+            lines{end+1} = sprintf('%.1f %%  %s', 100 * r.testAcc, prettyName(r.name));
         end
         setStatus(fig, [lines, {'Done. "Save results" keeps them.'}]);
         refreshMenu(fig, 'accuracy');
@@ -264,7 +244,7 @@ end
 function loadResults(fig, file)
     S = guidata(fig);
     L = load(file);
-    if ~isfield(L, 'A') || ~isfield(L.A, 'version') || L.A.version ~= 2
+    if ~isfield(L, 'A') || ~isfield(L.A, 'version') || L.A.version ~= 3
         setStatus(fig, {'This file was not made by this version of the project.', 'Run main or the data analysis once to create new results.'});
         return;
     end
@@ -283,7 +263,7 @@ function loadResults(fig, file)
         setStatus(fig, [analysisLines(S.A), {'No trained methods in this file.', 'Next: "Train and test all methods".'}]);
         refreshMenu(fig, 'entropy');
     else
-        lines = arrayfun(@(r) sprintf('%.1f %%  %s, %s', 100 * r.testAcc, prettyName(r.name), prettyName(r.features)), S.results, 'UniformOutput', false);
+        lines = arrayfun(@(r) sprintf('%.1f %%  %s', 100 * r.testAcc, prettyName(r.name)), S.results, 'UniformOutput', false);
         setStatus(fig, [{'Loaded.'}, lines(:)']);
         refreshMenu(fig, 'accuracy');
     end
@@ -329,7 +309,7 @@ function S = storeResult(S, r)
         S.k = 1;
         return;
     end
-    k = find(strcmp({S.results.name}, r.name) & strcmp({S.results.features}, r.features));
+    k = find(strcmp({S.results.name}, r.name));
     if isempty(k)
         k = numel(S.results) + 1;
     end

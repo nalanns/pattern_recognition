@@ -34,18 +34,6 @@ function results = runTests()
     Z = normalizeImages(cat(3, [1 2; 3 4] * 5 + 7, 3 * ones(2)));
     results(end+1) = check('Image standardization', abs(mean(mean(Z(:, :, 1)))) < 1e-6 && abs(std(reshape(Z(:, :, 1), [], 1), 1) - 1) < 1e-6 && all(all(Z(:, :, 2) == 0)));
 
-    ramp = repmat(1:8, 8, 1);
-    maps = gradientMaps(cat(3, ramp, ramp'), 8);
-    results(end+1) = check('Gradient maps separate horizontal and vertical edges', ...
-                           min(min(maps{1}(:, 2:7, 1))) == 1 && max(max(maps{3}(:, :, 1))) < 1e-6 && min(min(maps{3}(2:7, :, 2))) == 1);
-
-    [Xl, yl] = blobs(3, 200, 6);
-    Xl = Xl * diag([1 1 1 30 30 30]);
-    lda = ldaTrain(Xl, yl, 2, 1e-6);
-    P = ldaApply(lda, Xl);
-    results(end+1) = check('LDA ignores noisy directions and whitens the classes', ...
-                           size(P, 2) == 2 && mean(nearestMean(P, yl) == yl) > 0.95 && abs(mean(var(P(yl == 1, :))) - 1) < 0.3);
-
     X = [1 1; 1 1; 2 2; 3 3; 3 3];
     s = separability(X, [1; 2; 1; 2; 2], 3);
     results(end+1) = check('Task 7: separability counts single-class groups', abs(s.ratioGroups - 2 / 3) < 1e-12 && abs(s.ratioImages - 3 / 5) < 1e-12 ...
@@ -124,14 +112,6 @@ function ok = suggestedNetsFit()
         net = cnnInit(cnnParseConfig(suggestCnnConfig(R)), [R R 1], 5);
         ok = ok && isequal(size(cnnForward(net, randn(R, R, 1, 2))), [5 2]);
     end
-end
-
-function yhat = nearestMean(X, y)
-    mu = zeros(max(y), size(X, 2));
-    for c = 1:max(y)
-        mu(c, :) = mean(X(y == c, :), 1);
-    end
-    [~, yhat] = min(squaredDistances(X, mu), [], 2);
 end
 
 function yhat = plainVote(L)

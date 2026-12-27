@@ -2,13 +2,15 @@
 
 Başlangıç noktası: `5f065c6`. Sayılar test seti doğruluğudur (aynı track bazlı ayrım).
 
-| Yöntem | Önce | Bölge ortalamaları (pseudocode) | Gradyan + LDA | Resmî GTSRB test seti |
-|---|---|---|---|---|
-| KNN | 46.6 | 83.9 | **95.5** | 95.8 |
-| Mahalanobis | 43.3 | 86.4 | **96.6** | 96.6 |
-| SVM | 24.9 | 60.1 | **94.7** | 94.8 |
-| Naive Bayes | 21.2 | 45.0 | **95.6** | 95.5 |
-| CNN | 87.3 | - | **95.7** (görüntüden) | 95.3 |
+| Yöntem | Önce | Şimdi | Resmî GTSRB test seti |
+|---|---|---|---|
+| KNN | 46.6 | 83.9 | 81.3 |
+| Mahalanobis | 43.3 | 86.4 | 80.4 |
+| SVM | 24.9 | 60.1 | 58.5 |
+| Naive Bayes | 21.2 | 45.0 | 43.1 |
+| CNN | 87.3 | **95.7** | **95.3** |
+
+CNN görüntünün tamamını, diğerleri seçilen 13 bölge ortalamasını kullanıyor. Kenar yönü + LDA özellikleri bir önceki commit'te (`3a637eb`) vardı, ödev istemediği için çıkarıldı.
 
 ## Pseudocode'a göre düzeltilenler
 
@@ -17,8 +19,8 @@ Başlangıç noktası: `5f065c6`. Sayılar test seti doğruluğudur (aynı track
 - **Task 5:** Forward selection hedefi geçer geçmez duruyordu. Artık tepeyi geçene kadar arıyor, sonra tepeye bir standart hata kadar yakın en küçük küme seçiliyor.
 - **Task 6, KNN:** Ödevin istediği sıralama mekanizması geri geldi (k-means grupları + merkeze uzaklık sırası). Sonuç kaba kuvvetle birebir aynı, mesafelerin beşte biri hesaplanıyor.
 - **Task 7:** Tek görüntülük gruplar ayrı raporlanıyor, çünkü büyük Q'da oranı yapay olarak %100'e çıkarıyorlar. Çakışan tabelalar resimle gösteriliyor.
-- **Task 8:** 8x8 grid ve gerekli doğruluk (`requiredAccuracy`) eklendi. Hedefe ulaşılamadığı için ikinci adım var: aynı bölge ortalaması, kenar yönü haritalarında, ardından LDA.
-- **Task 9:** Arayüzde özellik seçimi, giriş kontrolü, CNN önerisi, bütün grafikler ve "Random test image" var. `results` klasörü yoksa oluşturuluyor.
+- **Task 8:** 8x8 grid ve gerekli doğruluk (`requiredAccuracy`) eklendi. Hiçbir grid hedefe ulaşmadığı için en iyisi, 8x8 seçiliyor. Daha ince grid'ler denendi: 10x10 doğruluğu 4.7 puan artırıyor ama 13 yerine 19 özellik istiyor.
+- **Task 9:** Arayüzde giriş kontrolü, CNN önerisi, bütün grafikler ve "Random test image" var. `results` klasörü yoksa oluşturuluyor.
 - **Task 10:** Uçtan uca entegrasyon testi, `report.html`, resmî test seti kontrolü.
 - Klasör yapısı pseudocode'daki gibi: `src/interfaces/` ve `docs/` eklendi.
 

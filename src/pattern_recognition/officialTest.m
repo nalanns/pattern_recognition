@@ -39,18 +39,14 @@ function rec = officialTest(A, rec, opts)
     Z = normalizeImages(floor(double(stretchRange(P)) / A.dr.wStar));
     region = extractFeatures(Z, A.G);
     region = double(region(:, A.selected));
-    gradient = ldaApply(A.grad.lda, gradientFeatures(Z, A.grad.G, A.grad.nBins));
     for i = 1:numel(rec)
-        switch rec(i).features
-            case 'regionMeans'
-                X = region;
-            case 'gradientLDA'
-                X = gradient;
-            otherwise
-                X = reshape(Z, R, R, 1, n);
+        if strcmp(rec(i).input, 'images')
+            X = reshape(Z, R, R, 1, n);
+        else
+            X = region;
         end
         m = getMethod(rec(i).name, opts);
         rec(i).officialAcc = mean(m.predict(rec(i).model, X) == y);
-        fprintf('  %-12s %-12s %.4f\n', rec(i).name, rec(i).features, rec(i).officialAcc);
+        fprintf('  %-12s %.4f\n', rec(i).name, rec(i).officialAcc);
     end
 end

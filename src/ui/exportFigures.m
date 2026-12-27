@@ -25,7 +25,7 @@ function out = exportFigures(A, rec, opts)
                     out(end+1) = saveOne(f, ctx, sprintf('%s_%dx%d', f.id, G, G), sprintf('%s, %dx%d grid', f.title, G, G), opts);
                 end
             otherwise
-                for k = bestPerMethod(rec)
+                for k = 1:numel(rec)
                     if strcmp(f.loop, 'method') || strcmp(f.loop, rec(k).name)
                         ctx.k = k;
                         t = f.title;
